@@ -1,6 +1,6 @@
 # Security Review
 
-An internal review of the protocol and the code before 1.0 ([#29](https://github.com/FionaPreroll/vibe-portredirect/issues/29)).
+An internal review of the protocol and the code before 1.0 ([#29](https://github.com/FionaPreroll/portredirect/issues/29)).
 It doesn't replace a review by someone outside the project, which #29 asks for, but prepares it: it says what was looked at, how, and what was found.
 
 [SECURITY.md](../SECURITY.md) describes the security model and the known limitations, [PROTOCOL.md](PROTOCOL.md) the protocol.
@@ -72,7 +72,7 @@ It doesn't replace a review by someone outside the project, which #29 asks for, 
 
 - **What:** the server reads only the authentication messages from the control stream until the client is authenticated. A client may send more, which quinn keeps until it is read, up to the stream's receive window of 1.25 MB.
 - **Impact:** up to 1.25 MB per connection before authentication, 80 MB with the default limit of 64 QUIC connections. The limits per address (8 QUIC connections by default) and the timeouts (10 seconds each for the TLS handshake and the authentication) keep it short and spread out.
-- **Status:** fixed by [#27](https://github.com/FionaPreroll/vibe-portredirect/issues/27), which made the stream windows larger for throughput: 8 MiB, which would have made this worse. Until the client has authenticated, the server's receive window for the whole connection is now 64 KiB; then it grows to the full 32 MiB. Tests check both, with the server's authentication.
+- **Status:** fixed by [#27](https://github.com/FionaPreroll/portredirect/issues/27), which made the stream windows larger for throughput: 8 MiB, which would have made this worse. Until the client has authenticated, the server's receive window for the whole connection is now 64 KiB; then it grows to the full 32 MiB. Tests check both, with the server's authentication.
 
 ### 6. A `SIGHUP` while the server started ended it
 

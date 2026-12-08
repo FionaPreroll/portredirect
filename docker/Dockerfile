@@ -13,8 +13,8 @@ FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af6
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS alpine
 
 FROM ${BASE} AS base
-LABEL org.opencontainers.image.source="https://github.com/FionaPreroll/vibe-portredirect" \
-      org.opencontainers.image.url="https://github.com/FionaPreroll/vibe-portredirect#docker" \
+LABEL org.opencontainers.image.source="https://github.com/FionaPreroll/portredirect" \
+      org.opencontainers.image.url="https://github.com/FionaPreroll/portredirect#docker" \
       org.opencontainers.image.licenses="GPL-3.0-only"
 # The configuration directory, e.g. for the server's certificate and private key, is
 # /etc/portredirect, instead of ~/.config/portredirect, as the user has no home directory.

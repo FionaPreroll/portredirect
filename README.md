@@ -15,7 +15,7 @@ Both use a pre-shared key (PSK) for authentication. The server auto-generates a 
 
 ### **Bling:**
 
-[![codecov](https://codecov.io/gh/FionaPreroll/vibe-portredirect/graph/badge.svg)](https://codecov.io/gh/FionaPreroll/vibe-portredirect)
+[![codecov](https://codecov.io/gh/FionaPreroll/portredirect/graph/badge.svg)](https://codecov.io/gh/FionaPreroll/portredirect)
 
 ### Concept
 
@@ -46,17 +46,17 @@ In this example, we compare two methods for a web browser to reach a secure HTTP
 
 ### Prebuilt Binaries
 
-Each [release](https://github.com/FionaPreroll/vibe-portredirect/releases), e.g. `v1.0.0-rc.1`, has binaries for Linux on x86_64 (`amd64`), 64-bit ARM (`arm64`) and 32-bit ARM (`armv7`, e.g. a Raspberry Pi 2 or newer with a 32-bit system), in two variants:
+Each [release](https://github.com/FionaPreroll/portredirect/releases), e.g. `v1.0.0-rc.1`, has binaries for Linux on x86_64 (`amd64`), 64-bit ARM (`arm64`) and 32-bit ARM (`armv7`, e.g. a Raspberry Pi 2 or newer with a 32-bit system), in two variants:
 
 - **glibc** (default), e.g. `portredirect-linux-amd64.tar.gz`: for distributions with glibc 2.17 or newer, i.e. practically all but those with musl, like Alpine.
 - **musl**, e.g. `portredirect-linux-amd64-musl.tar.gz`: linked statically, so they run on any distribution, but are a little slower where the CPU limits the throughput, see [docs/PERFORMANCE.md](docs/PERFORMANCE.md#recommendations).
 
-The pre-release [`snapshot`](https://github.com/FionaPreroll/vibe-portredirect/releases/tag/snapshot) has the same binaries of the latest commit on `main`: for each commit on `main`, CI builds them, runs the tests for their architecture and replaces the previous ones.
+The pre-release [`snapshot`](https://github.com/FionaPreroll/portredirect/releases/tag/snapshot) has the same binaries of the latest commit on `main`: for each commit on `main`, CI builds them, runs the tests for their architecture and replaces the previous ones.
 Release candidates, e.g. `v1.0.0-rc.1`, are pre-releases, too, to try a version in real use before it is released.
 
 ```sh
 release=v1.0.0-rc.1    # or snapshot
-curl -LO https://github.com/FionaPreroll/vibe-portredirect/releases/download/$release/portredirect-linux-amd64.tar.gz
+curl -LO https://github.com/FionaPreroll/portredirect/releases/download/$release/portredirect-linux-amd64.tar.gz
 tar -xzf portredirect-linux-amd64.tar.gz
 sudo install portredirect-linux-amd64/portredirect_* /usr/local/bin/
 ```

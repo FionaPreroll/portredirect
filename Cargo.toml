@@ -1,14 +1,14 @@
 [package]
 name = "portredirect"
-version = "1.0.0-rc.2"
+version = "1.0.0-rc.3"
 edition = "2021"
 rust-version = "1.88.0"
 description = "PortRedirect is a tool that bridges your frontend and backend by redirecting TCP connections through a persistent QUIC connection. It provides both a server (accepting TCP connections and forwarding them via QUIC) and a client (relaying QUIC streams to a TCP destination)."
 license = "GPL-3.0-only"
 readme = "README.md"
-repository = "https://github.com/FionaPreroll/vibe-portredirect"
-homepage = "https://github.com/FionaPreroll/vibe-portredirect"
-documentation = "https://github.com/FionaPreroll/vibe-portredirect#readme"
+repository = "https://github.com/FionaPreroll/portredirect"
+homepage = "https://github.com/FionaPreroll/portredirect"
+documentation = "https://github.com/FionaPreroll/portredirect#readme"
 keywords = ["tcp", "quic", "networking", "port-forwarding"]
 categories = ["network-programming", "command-line-utilities"]
 

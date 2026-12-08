@@ -1,6 +1,6 @@
 # Performance
 
-How fast a tunnel is over links with delay and packet loss, how it was measured, and the values PortRedirect uses because of it ([#27](https://github.com/FionaPreroll/vibe-portredirect/issues/27)).
+How fast a tunnel is over links with delay and packet loss, how it was measured, and the values PortRedirect uses because of it ([#27](https://github.com/FionaPreroll/portredirect/issues/27)).
 
 ## Summary
 

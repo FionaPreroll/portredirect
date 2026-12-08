@@ -4,7 +4,7 @@
 
 //! PortRedirect forwards TCP connections through a QUIC connection, with two programs:
 //! `portredirect_server` and `portredirect_client`. The
-//! [README](https://github.com/FionaPreroll/vibe-portredirect#readme) explains how to use them.
+//! [README](https://github.com/FionaPreroll/portredirect#readme) explains how to use them.
 //!
 //! This library is not an API. It only holds the code of the two programs, and nothing in it is
 //! meant for other crates: its only public items are the programs' entry points, which may change
