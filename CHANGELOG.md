@@ -10,8 +10,13 @@ Versions 0.4.0 to 0.7.0 and the release candidates of 1.0.0 were not published o
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-12-08
+
+The third release candidate of 1.0.0, with newer dependencies, among them serde_json 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659, and without chrono. Protocol version 5 (`pr-5`), as in 1.0.0-rc.2.
+
 ### Changed
 
+- The repository is now [FionaPreroll/portredirect](https://github.com/FionaPreroll/portredirect), instead of FionaPreroll/vibe-portredirect; GitHub redirects the old links.
 - `--print-metrics` writes the time of each line in UTC, like the log lines, e.g. `2026-11-17T13:08:17Z`, instead of in local time. So PortRedirect no longer depends on chrono, which is unmaintained (RUSTSEC-2026-0543).
 
 ## [1.0.0-rc.2] - 2026-10-23
