@@ -7,7 +7,6 @@ description = "PortRedirect is a tool that bridges your frontend and backend by 
 license = "GPL-3.0-only"
 readme = "README.md"
 repository = "https://github.com/FionaPreroll/portredirect"
-homepage = "https://github.com/FionaPreroll/portredirect"
 documentation = "https://github.com/FionaPreroll/portredirect#readme"
 keywords = ["tcp", "quic", "networking", "port-forwarding"]
 categories = ["network-programming", "command-line-utilities"]
