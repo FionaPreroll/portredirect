@@ -453,9 +453,10 @@ async fn quic_connections_are_limited_in_total() -> Result<()> {
         let third = connect_raw(config_dir.path(), quic_port).await;
         assert!(refused(&third), "third connection: {:?}", third.err());
 
-        // A closed connection makes room for a new one.
+        // A closed connection makes room for a new one. QUIC keeps it for three probe timeouts
+        // first, which takes several seconds if the handshake was slow, e.g. in qemu.
         first.close(0u32.into(), b"done");
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(20);
         loop {
             match connect_raw(config_dir.path(), quic_port).await {
                 Ok(_) => break,
