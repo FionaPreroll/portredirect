@@ -77,11 +77,6 @@ async fn run(config: Config) -> Result<()> {
         "Initializing QUIC Client"
     );
 
-    // Ensure the rustls crypto provider is installed.
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .expect("Failed to install rustls crypto provider");
-
     // Run the client until a shutdown signal arrives.
     let settings = ClientSettings {
         app_data: ClientAppData::new(psk, forward_destination, config.remote_listen_port)

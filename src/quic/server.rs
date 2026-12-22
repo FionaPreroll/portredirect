@@ -28,7 +28,8 @@ use crate::protocol::close::CloseCode;
 use crate::protocol::keepalive::CONTROL_CHANNEL_TIMEOUT;
 use crate::quic::fingerprint::CertFingerprint;
 use crate::quic::{
-    bind_server_endpoint, configure_transport_config, CongestionControl, ALPN_QUIC_PORTREDIRECT,
+    bind_server_endpoint, configure_transport_config, crypto_provider, CongestionControl,
+    ALPN_QUIC_PORTREDIRECT,
 };
 use crate::server::metrics::{RefusalReason, METRICS};
 use crate::shutdown::Shutdown;
@@ -258,6 +259,16 @@ pub fn load_quic_cert(
     Ok((cert_chain, key))
 }
 
+/// Returns a new self-signed certificate for `name` with an ECDSA P-384 key. The curve is given
+/// here, so updates of rcgen don't change it.
+pub(crate) fn generate_self_signed(
+    name: &str,
+) -> Result<rcgen::CertifiedKey<rcgen::KeyPair>, rcgen::Error> {
+    let signing_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P384_SHA384)?;
+    let cert = rcgen::CertificateParams::new(vec![name.to_string()])?.self_signed(&signing_key)?;
+    Ok(rcgen::CertifiedKey { cert, signing_key })
+}
+
 /// Generates a self-signed certificate and private key.
 ///
 /// This function generates a self-signed certificate using the provided alternative
@@ -292,7 +303,7 @@ pub fn generate_quic_cert(
     info!("generating self-signed certificate");
     // An IPv6 address in brackets would be taken for a name.
     let cert_alt_name = unbracketed(&cert_alt_name);
-    let cert = rcgen::generate_simple_self_signed(vec![cert_alt_name.to_string()])
+    let cert = generate_self_signed(cert_alt_name)
         .with_context(|| format!("failed to generate a certificate for {:?}", cert_alt_name))?;
     let key = PrivatePkcs8KeyDer::from(cert.signing_key.serialize_der());
     let cert = CertificateDer::from(cert.cert);
@@ -328,9 +339,6 @@ pub fn raise_receive_window(connection: &quinn::Connection) {
 /// expected to start no new forwarded connections, while running ones may finish within the
 /// shutdown timeout. Then, or when the shutdown stops, the server closes all connections, so
 /// clients notice right away.
-///
-/// Prerequisite: A rustls CryptoProvider must be available before calling this function,
-/// call CryptoProvider::install_default() before this point.
 ///
 /// Fails if the certificate can't be loaded or generated, or the endpoint can't be bound.
 #[cfg_attr(
@@ -368,7 +376,8 @@ where
     );
 
     // Crypto setup.
-    let mut server_crypto = rustls::ServerConfig::builder()
+    let mut server_crypto = rustls::ServerConfig::builder_with_provider(crypto_provider())
+        .with_safe_default_protocol_versions()?
         .with_no_client_auth()
         .with_single_cert(cert_chain, key_der)
         .context("rustls ServerConfig builder")?;
@@ -622,12 +631,25 @@ mod tests {
     }
 
     #[test]
+    fn test_generated_keys_are_p384() -> Result<()> {
+        let temp_dir = tempfile::tempdir()?;
+        let key_path = temp_dir.path().join("key.der");
+        let cert_path = temp_dir.path().join("cert.der");
+
+        let (_, key) = generate_quic_cert("localhost".into(), key_path, cert_path)?;
+
+        let key = rcgen::KeyPair::try_from(&key)?;
+        assert_eq!(key.algorithm(), &rcgen::PKCS_ECDSA_P384_SHA384);
+        Ok(())
+    }
+
+    #[test]
     fn test_load_pem_encoded_cert_and_key() -> Result<()> {
         let temp_dir = tempfile::tempdir()?;
         let cert_path = temp_dir.path().join("cert.pem");
         let key_path = temp_dir.path().join("key.pem");
 
-        let generated = rcgen::generate_simple_self_signed(vec!["localhost".into()])?;
+        let generated = generate_self_signed("localhost")?;
         fs::write(&cert_path, generated.cert.pem())?;
         fs::write(&key_path, generated.signing_key.serialize_pem())?;
 
@@ -798,7 +820,7 @@ mod tests {
         let cert_path = temp_dir.path().join("cert.pem");
         let key_path = temp_dir.path().join("key.pem");
 
-        let generated = rcgen::generate_simple_self_signed(vec!["localhost".into()])?;
+        let generated = generate_self_signed("localhost")?;
         fs::write(&cert_path, generated.cert.pem())?;
         fs::write(&key_path, generated.cert.pem())?; // a certificate is not a key
 

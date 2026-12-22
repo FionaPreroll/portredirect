@@ -74,18 +74,20 @@ jobs:
             packages: musl-tools
           - name: arm64-musl
             target: aarch64-unknown-linux-musl
+            musl-headers: aarch64
             packages: clang qemu-user-static
           - name: armv7-musl
             target: armv7-unknown-linux-musleabihf
+            musl-headers: arm
             packages: clang qemu-user-static
     env:
       TARGET: ${{ matrix.target }}
       ZIG: ${{ matrix.zig }}
       ARCHIVE: portredirect-linux-${{ matrix.name }}
       QEMU_LD_PREFIX: ${{ matrix.qemu-ld-prefix }}
-      # ring compiles C code. For musl, on x86_64 with musl-tools, and on ARM with clang, as ring
-      # needs no C headers of the target then, and rust-lld links. So no cross toolchain is
-      # needed.
+      # aws-lc-rs and ring compile C code. For musl, on x86_64 with musl-tools, and on ARM with
+      # clang and the C headers that zig brings, see below, and rust-lld links. So no cross
+      # toolchain is needed.
       CC_aarch64_unknown_linux_musl: clang
       CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
       CC_armv7_unknown_linux_musleabihf: clang
@@ -106,10 +108,24 @@ jobs:
           tool: cargo-zigbuild
       - name: Install zig
         if: matrix.zig
-        # For glibc, zig compiles ring's C code and links against the given version of glibc,
+        # For glibc, zig compiles the C code and links against the given version of glibc,
         # which cargo zigbuild takes as a suffix of the target, also for ARM without a cross
         # toolchain. It also strips the symbols. cargo zigbuild runs it with python3 -m ziglang.
         run: python3 -m pip install ziglang==0.16.0
+      - name: Install the C headers of musl for ARM
+        if: matrix.musl-headers
+        # Only the headers: the binaries link the C library that Rust brings.
+        env:
+          ARCH: ${{ matrix.musl-headers }}
+        run: |
+          python3 -m pip install ziglang==0.16.0
+          include=$(python3 -c 'import os, ziglang; print(os.path.dirname(ziglang.__file__))')/lib/libc/include
+          flags=-nostdlibinc
+          for headers in "$ARCH-linux-musl" generic-musl "$ARCH-linux-any" any-linux-any; do
+            test -d "$include/$headers"
+            flags+=" -isystem $include/$headers"
+          done
+          echo "CFLAGS_${TARGET//-/_}=$flags" >> "$GITHUB_ENV"
       - name: Install Ubuntu packages
         if: matrix.packages
         env:

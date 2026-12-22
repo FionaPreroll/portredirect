@@ -370,7 +370,8 @@ async fn clients_of_other_protocol_versions_are_rejected() -> Result<()> {
             let certificate = std::fs::read(config_dir.path().join("cert.der"))?;
             let mut roots = rustls::RootCertStore::empty();
             roots.add(rustls::pki_types::CertificateDer::from(certificate))?;
-            let mut crypto = rustls::ClientConfig::builder()
+            let mut crypto = rustls::ClientConfig::builder_with_provider(crypto_provider())
+                .with_safe_default_protocol_versions()?
                 .with_root_certificates(roots)
                 .with_no_client_auth();
             crypto.alpn_protocols = alpn.into_iter().map(Vec::from).collect();

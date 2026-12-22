@@ -22,9 +22,6 @@ use crate::tests::{capture_logs, free_udp_port};
 async fn test_quic_end_to_end_minimal() {
     let _logs = capture_logs();
 
-    // Install the default crypto provider for QUIC. Other tests in this process may have done so.
-    let _ = rustls::crypto::ring::default_provider().install_default();
-
     // PSK is required so this tests needs one.
     let test_psk = "test_psk";
     let test_psk_server = SecretString::new(test_psk.into());

@@ -10,6 +10,16 @@ Versions 0.4.0 to 0.7.0 and the release candidates of 1.0.0 were not published o
 
 ## [Unreleased]
 
+### Security
+
+- The certificates that the server generates have ECDSA P-384 keys instead of P-256. The server keeps a certificate it already has, so to replace one with a P-256 key, see [Changing the Server Certificate](README.md#changing-the-server-certificate).
+- Server and client agree on the keys of their connection with the post-quantum hybrid X25519MLKEM768, if both have this version, so recorded traffic stays confidential even if quantum computers break X25519 one day. With an older version on one side, they use X25519 as before.
+
+### Changed
+
+- TLS and QUIC use the cryptography of aws-lc-rs instead of ring, whose support in rustls is deprecated as it has no post-quantum algorithms.
+- Updated dependencies, among them rustls 0.23.49, rcgen 0.14.12, tokio 1.54.2 and hyper 1.13.1.
+
 ## [1.0.0-rc.3] - 2026-12-08
 
 The third release candidate of 1.0.0, with newer dependencies, among them serde_json 1.0.157 for RUSTSEC-2026-0649, -0650 and -0659, and without chrono. Protocol version 5 (`pr-5`), as in 1.0.0-rc.2.

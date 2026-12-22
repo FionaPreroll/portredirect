@@ -36,10 +36,11 @@ hyper-util = { version = "0.1.21", features = ["tokio"] }
 prometheus = { version = "0.14.0", default-features = false }
 # The default features without platform-verifier: clients trust exactly the server's certificate,
 # not the operating system's trust store.
-quinn = { version = "0.11.12", default-features = false, features = ["bloom", "futures-io", "log", "runtime-tokio", "rustls-ring"] }
+quinn = { version = "0.11.12", default-features = false, features = ["bloom", "futures-io", "log", "runtime-tokio", "rustls-aws-lc-rs"] }
 rcgen = { version = "0.14.10", features = ["pem", "crypto"] }
 ring = "0.17.14"
-rustls = { version = "0.23.46", default-features = false, features = ["logging", "ring", "std"] }
+# prefer-post-quantum: agree on keys with X25519MLKEM768 first, see quic::crypto_provider.
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "logging", "prefer-post-quantum", "std"] }
 secrecy = "0.10.3"
 serde = { version = "1.0.229", features = ["derive"] }
 socket2 = "0.6.5"

@@ -266,7 +266,7 @@ A client can only use its own ports, so it can't take over another client's port
 
 ### Server Certificate
 
-On its first start, the server generates a self-signed certificate and its private key, `cert.der` and `key.der` in its configuration directory.
+On its first start, the server generates a self-signed certificate and its private key (ECDSA P-384), `cert.der` and `key.der` in its configuration directory.
 A client trusts the server in one of two ways:
 
 - **By fingerprint** (recommended): the SHA-256 hash of the certificate, given with `--quic-cert-fingerprint`, or `quic-cert-fingerprint` in the configuration file. It is a line of text, e.g. for a service file or configuration management, so no file needs to be copied. The client doesn't check the name the certificate is issued for, nor how long it is valid, as the fingerprint stands for exactly one certificate.

@@ -22,9 +22,6 @@ use crate::tests::{capture_logs, free_udp_port};
 async fn test_quic_end_to_end_multiple_clients() {
     let _logs = capture_logs();
 
-    // Install the default crypto provider for QUIC. Other tests in this process may have done so.
-    let _ = rustls::crypto::ring::default_provider().install_default();
-
     // Setup temporary config paths for certificates
     let temp_dir = tempfile::tempdir().expect("Failed to create temp dir");
     let config_dir = temp_dir.path().to_path_buf();
