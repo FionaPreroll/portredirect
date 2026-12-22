@@ -14,6 +14,8 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
 
+use super::crypto_provider;
+
 /// The hash function of fingerprints, as their text starts.
 const PREFIX: &str = "sha256:";
 
@@ -89,7 +91,7 @@ impl FingerprintVerifier {
     pub fn new(fingerprints: Vec<CertFingerprint>) -> Self {
         Self {
             fingerprints,
-            algorithms: rustls::crypto::ring::default_provider().signature_verification_algorithms,
+            algorithms: crypto_provider().signature_verification_algorithms,
         }
     }
 }
@@ -162,6 +164,7 @@ impl std::error::Error for UnknownFingerprint {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quic::server::generate_self_signed;
     use rustls::internal::msgs::codec::{Codec, Reader};
 
     /// SHA-256 of "abc", from FIPS 180-2.
@@ -228,8 +231,8 @@ mod tests {
 
     #[test]
     fn test_verifier_trusts_only_certificates_with_its_fingerprints() {
-        let trusted = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
-        let other = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let trusted = generate_self_signed("localhost").unwrap();
+        let other = generate_self_signed("localhost").unwrap();
         let verifier = FingerprintVerifier::new(vec![
             CertFingerprint::of(b"abc"),
             CertFingerprint::of(trusted.cert.der()),
@@ -252,13 +255,14 @@ mod tests {
         assert!(!verifier.supported_verify_schemes().is_empty());
     }
 
-    /// Returns the TLS signature of `message` by `key`, an ECDSA P-256 key as rcgen generates.
+    /// Returns the TLS signature of `message` by `key`, an ECDSA P-384 key as
+    /// [`generate_self_signed`] generates.
     fn sign(key: &rcgen::KeyPair, message: &[u8]) -> DigitallySignedStruct {
         let rng = ring::rand::SystemRandom::new();
-        let algorithm = &ring::signature::ECDSA_P256_SHA256_ASN1_SIGNING;
+        let algorithm = &ring::signature::ECDSA_P384_SHA384_ASN1_SIGNING;
         let key = ring::signature::EcdsaKeyPair::from_pkcs8(algorithm, &key.serialize_der(), &rng);
         let signature = key.unwrap().sign(&rng, message).unwrap();
-        let mut encoded = u16::from(SignatureScheme::ECDSA_NISTP256_SHA256)
+        let mut encoded = u16::from(SignatureScheme::ECDSA_NISTP384_SHA384)
             .to_be_bytes()
             .to_vec();
         encoded.extend(
@@ -272,8 +276,8 @@ mod tests {
 
     #[test]
     fn test_verifier_needs_signatures_by_the_key_of_the_certificate() {
-        let trusted = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
-        let other = rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap();
+        let trusted = generate_self_signed("localhost").unwrap();
+        let other = generate_self_signed("localhost").unwrap();
         let verifier = FingerprintVerifier::new(vec![CertFingerprint::of(trusted.cert.der())]);
         let message = b"handshake";
         let valid = sign(&trusted.signing_key, message);

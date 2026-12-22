@@ -15,7 +15,7 @@ use tracing::{debug, info};
 
 use super::fingerprint::{CertFingerprint, FingerprintVerifier};
 use super::{bind_udp_socket, new_endpoint, udp_socket};
-use super::{client_transport_config, CongestionControl, ALPN_QUIC_PORTREDIRECT};
+use super::{client_transport_config, crypto_provider, CongestionControl, ALPN_QUIC_PORTREDIRECT};
 use crate::host_port::{unbracketed, HostPort};
 use crate::net::is_any_ipv6;
 use crate::protocol::close::CloseCode;
@@ -217,7 +217,8 @@ impl<AppDataType> QuicClient<AppDataType> {
             roots
                 .add(CertificateDer::from(certificate))
                 .with_context(|| format!("invalid certificate {}", certificate_path.display()))?;
-            rustls::ClientConfig::builder()
+            rustls::ClientConfig::builder_with_provider(crypto_provider())
+                .with_safe_default_protocol_versions()?
                 .with_root_certificates(roots)
                 .with_no_client_auth()
         } else {
@@ -228,7 +229,8 @@ impl<AppDataType> QuicClient<AppDataType> {
                 "Trusting server certificates with the fingerprints {}",
                 trusted
             );
-            rustls::ClientConfig::builder()
+            rustls::ClientConfig::builder_with_provider(crypto_provider())
+                .with_safe_default_protocol_versions()?
                 .dangerous()
                 .with_custom_certificate_verifier(Arc::new(FingerprintVerifier::new(fingerprints)))
                 .with_no_client_auth()
@@ -353,6 +355,7 @@ mod tests {
     use rustls::server::{ClientHello, ResolvesServerCert};
     use rustls::sign::CertifiedKey;
 
+    use crate::quic::server::generate_self_signed;
     use crate::tests::ipv6_available;
 
     #[test]
@@ -440,11 +443,10 @@ mod tests {
         key: &rcgen::KeyPair,
     ) -> Result<quinn::Endpoint> {
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.serialize_der()));
-        let key = rustls::crypto::ring::default_provider()
-            .key_provider
-            .load_private_key(key)?;
+        let key = crypto_provider().key_provider.load_private_key(key)?;
         let presented = CertifiedKey::new(vec![certificate.cert.der().clone()], key);
-        let mut crypto = rustls::ServerConfig::builder()
+        let mut crypto = rustls::ServerConfig::builder_with_provider(crypto_provider())
+            .with_safe_default_protocol_versions()?
             .with_no_client_auth()
             .with_cert_resolver(Arc::new(FixedCertificate(Arc::new(presented))));
         crypto.alpn_protocols = ALPN_QUIC_PORTREDIRECT.iter().map(|&x| x.into()).collect();
@@ -496,12 +498,11 @@ mod tests {
     }
 
     fn generate() -> rcgen::CertifiedKey<rcgen::KeyPair> {
-        rcgen::generate_simple_self_signed(vec!["localhost".into()]).unwrap()
+        generate_self_signed("localhost").unwrap()
     }
 
     #[tokio::test]
     async fn test_client_on_any_address_reaches_servers_over_ipv4_and_ipv6() -> Result<()> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
         let server = generate();
         let fingerprint = CertFingerprint::of(server.cert.der());
         let mut addresses = vec![SocketAddr::from((Ipv4Addr::LOCALHOST, 0))];
@@ -518,7 +519,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_client_explains_server_addresses_it_cant_reach() -> Result<()> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
         let local = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
         let server = SocketAddr::from((Ipv6Addr::LOCALHOST, 4433));
         let mut config =
@@ -537,7 +537,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_client_trusts_a_certificate_by_its_fingerprint() -> Result<()> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
         let (server, other) = (generate(), generate());
         let key = &server.signing_key;
         let fingerprint = CertFingerprint::of(server.cert.der());
@@ -556,7 +555,6 @@ mod tests {
 
     #[tokio::test]
     async fn test_server_with_the_certificate_but_not_its_key_is_rejected() -> Result<()> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
         let (pinned, attacker) = (generate(), generate());
         let fingerprint = CertFingerprint::of(pinned.cert.der());
 

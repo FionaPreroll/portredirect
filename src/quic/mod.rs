@@ -4,6 +4,7 @@
 
 use quinn::congestion::{BbrConfig, ControllerFactory, CubicConfig};
 use quinn::{TransportConfig, VarInt};
+use rustls::crypto::CryptoProvider;
 use serde::Deserialize;
 use socket2::{Domain, Protocol, SockRef, Socket, Type};
 use std::io;
@@ -58,6 +59,13 @@ impl ProtocolVersion {
             .ok()?;
         Self::from_alpn(handshake_data.protocol.as_deref()?)
     }
+}
+
+/// Returns the cryptography of the TLS handshake and the QUIC packets. It prefers the hybrid key
+/// exchange X25519MLKEM768, so recorded traffic stays confidential even if quantum computers
+/// break X25519 one day.
+pub(crate) fn crypto_provider() -> Arc<CryptoProvider> {
+    Arc::new(rustls::crypto::aws_lc_rs::default_provider())
 }
 
 /// How fast a side sends: the congestion controller of its QUIC connections, see
@@ -240,6 +248,12 @@ mod tests {
             Some(ProtocolVersion::V5)
         );
         assert_eq!(ProtocolVersion::from_alpn(b"pr-4"), None);
+    }
+
+    #[test]
+    fn test_post_quantum_key_exchange_is_preferred() {
+        let preferred = crypto_provider().kx_groups[0].name();
+        assert_eq!(preferred, rustls::NamedGroup::X25519MLKEM768);
     }
 
     #[test]

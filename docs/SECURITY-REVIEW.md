@@ -12,7 +12,7 @@ It doesn't replace a review by someone outside the project, which #29 asks for, 
 - **Protocol:** authentication, setting up the tunnel, control messages, data streams, close codes and limits.
 - **Code:** everything in `src/` that handles input from the network, configuration files, PSKs, keys and certificates, logs and metrics.
 - **Dependencies:** their features, licenses, sources and known advisories.
-- **Not in scope:** the implementations of QUIC (quinn), TLS (rustls) and the cryptography (ring), the operating system, and how releases are built.
+- **Not in scope:** the implementations of QUIC (quinn), TLS (rustls) and the cryptography (aws-lc-rs and ring), the operating system, and how releases are built.
 
 ## Method
 
@@ -120,12 +120,14 @@ It doesn't replace a review by someone outside the project, which #29 asks for, 
   - The buffer for incomplete control messages holds at most one message and one read.
 - **TLS and QUIC:**
   - Only TLS 1.3, as rustls is built without TLS 1.2.
+  - The key exchange prefers the post-quantum hybrid X25519MLKEM768.
   - The ALPN protocol is required, and names the protocol version (`pr-5`).
   - Clients can't open streams on the server.
   - Early data (0-RTT) is off on both sides.
   - The server validates client addresses with QUIC's Retry before it starts the handshake.
 - **Certificates:**
   - The client's verifier for fingerprints only replaces the check of the certificate chain. The server still has to sign the handshake with the certificate's key; tests check that another key fails.
+  - Generated certificates have ECDSA P-384 keys.
   - The private key is written readable by its owner only, in a private directory.
 - **PSKs:**
   - Held in `SecretString`, which isn't logged.

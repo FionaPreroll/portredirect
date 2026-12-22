@@ -46,7 +46,7 @@ use crate::quic::fingerprint::CertFingerprint;
 use crate::quic::server::{
     load_or_generate_quic_cert, raise_receive_window, run_quic_server, ServerConfig,
 };
-use crate::quic::CongestionControl;
+use crate::quic::{crypto_provider, CongestionControl};
 use crate::server::auth::authenticate_quic_client;
 use crate::server::client_handler::{handle_quic_client_connection, serve_client};
 use crate::server::clients::{ClientEntry, ClientList};
@@ -88,8 +88,6 @@ async fn with_timeout<F: Future<Output = Result<()>>>(test: F) -> Result<()> {
 /// directory holds the server's certificate. Keep both until the test ends.
 fn setup() -> (tempfile::TempDir, DefaultGuard) {
     let logs = capture_logs();
-    // Several tests run in this process, only the first installation succeeds.
-    let _ = rustls::crypto::ring::default_provider().install_default();
     (certificate_dir(), logs)
 }
 
@@ -687,7 +685,9 @@ impl StalledHandshake {
                     entered: std::sync::Mutex::new(Some(entered)),
                     release: std::sync::Mutex::new(release_rx),
                 };
-                let mut crypto = rustls::ClientConfig::builder()
+                let mut crypto = rustls::ClientConfig::builder_with_provider(crypto_provider())
+                    .with_safe_default_protocol_versions()
+                    .unwrap()
                     .dangerous()
                     .with_custom_certificate_verifier(Arc::new(verifier))
                     .with_no_client_auth();
@@ -764,7 +764,7 @@ impl rustls::client::danger::ServerCertVerifier for StallingVerifier {
     }
 
     fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-        rustls::crypto::ring::default_provider()
+        crypto_provider()
             .signature_verification_algorithms
             .supported_schemes()
     }

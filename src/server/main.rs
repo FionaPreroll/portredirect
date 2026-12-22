@@ -40,11 +40,6 @@ pub async fn main() -> Result<()> {
     // Create a root span for logging.
     let _root_span = span!(Level::INFO, "prserver_main").entered();
 
-    // Install the default crypto provider for rustls.
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .expect("Failed to install rustls crypto provider");
-
     if let Some(config_file) = &config.config_file {
         info!("Configuration file: {:?}", config_file);
     }
