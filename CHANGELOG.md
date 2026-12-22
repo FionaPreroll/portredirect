@@ -10,6 +10,10 @@ Versions 0.4.0 to 0.7.0 and the release candidates of 1.0.0 were not published o
 
 ## [Unreleased]
 
+## [1.0.0-rc.4] - 2026-12-22
+
+The fourth release candidate of 1.0.0, with other cryptography for TLS and QUIC, so it is in real use before 1.0.0, too: P-384 certificates and a post-quantum key exchange. Protocol version 5 (`pr-5`), as in 1.0.0-rc.3, so server and clients can be updated one after the other.
+
 ### Security
 
 - The certificates that the server generates have ECDSA P-384 keys instead of P-256. The server keeps a certificate it already has, so to replace one with a P-256 key, see [Changing the Server Certificate](README.md#changing-the-server-certificate).
